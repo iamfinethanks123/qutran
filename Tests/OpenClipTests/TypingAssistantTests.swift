@@ -12,6 +12,15 @@ private struct StubChecker: SpellChecking {
     func guesses(for word: String, language: String) -> [String] { misspelled[word.lowercased()] ?? [] }
 }
 
+/// Answers by the text before the range, like QuickType reading the sentence so far.
+@MainActor
+private struct StubPredictor: PredictiveText {
+    var answers: [String: [String]]
+    func candidates(in text: String, range: NSRange) async -> [String] {
+        answers[(text as NSString).substring(to: range.location)] ?? []
+    }
+}
+
 @MainActor
 final class TypingAssistantTests: XCTestCase {
     private let stub = StubChecker(
@@ -105,6 +114,68 @@ final class TypingAssistantTests: XCTestCase {
         XCTAssertEqual(progress.kind, .completion)
     }
 
+    // MARK: - Context-aware prediction
+
+    func testCompletionUsesSentenceContext() async throws {
+        let predictor = StubPredictor(answers: ["I am looking forward to ": ["se ", "seeing ", "sending ", "see "]])
+        let found = await WordSuggester.suggestion(
+            text: "I am looking forward to se", caret: 26, language: "en", checker: stub, predictor: predictor, predictNextWord: true)
+        let suggestion = try XCTUnwrap(found)
+        XCTAssertEqual(suggestion.kind, .completion)
+        XCTAssertEqual(suggestion.range, NSRange(location: 24, length: 2))
+        XCTAssertEqual(suggestion.words, ["seeing", "sending", "see"], "the typed word itself is dropped, spaces trimmed")
+    }
+
+    func testCompletionFallsBackToDictionary() async throws {
+        let predictor = StubPredictor(answers: [:])
+        let found = await WordSuggester.suggestion(
+            text: "my appli", caret: 8, language: "en", checker: stub, predictor: predictor, predictNextWord: true)
+        let suggestion = try XCTUnwrap(found)
+        XCTAssertEqual(suggestion.words, ["applied", "application", "appliance"])
+    }
+
+    func testNextWordAfterSpace() async throws {
+        let predictor = StubPredictor(answers: ["See you ": ["tomorrow ", "soon ", "in ", "at "]])
+        let found = await WordSuggester.suggestion(
+            text: "See you ", caret: 8, language: "en", checker: stub, predictor: predictor, predictNextWord: true)
+        let suggestion = try XCTUnwrap(found)
+        XCTAssertEqual(suggestion.kind, .prediction)
+        XCTAssertEqual(suggestion.range, NSRange(location: 8, length: 0))
+        XCTAssertEqual(suggestion.words, ["tomorrow", "soon", "in"])
+    }
+
+    func testMisspellingBeatsNextWord() async throws {
+        let predictor = StubPredictor(answers: ["I recieve ": ["it "]])
+        let found = await WordSuggester.suggestion(
+            text: "I recieve ", caret: 10, language: "en", checker: stub, predictor: predictor, predictNextWord: true)
+        let suggestion = try XCTUnwrap(found)
+        XCTAssertEqual(suggestion.kind, .correction)
+    }
+
+    func testNoNextWordWhenOffOrAfterPunctuation() async {
+        let predictor = StubPredictor(answers: ["See you ": ["tomorrow "], "Done. ": ["Thanks "]])
+        let off = await WordSuggester.suggestion(text: "See you ", caret: 8, language: "en", checker: stub, predictor: predictor, predictNextWord: false)
+        XCTAssertNil(off)
+        let afterStop = await WordSuggester.suggestion(text: "Done. ", caret: 6, language: "en", checker: stub, predictor: predictor, predictNextWord: true)
+        XCTAssertNil(afterStop)
+    }
+
+    func testContextWindowIsBoundedAndOffset() {
+        let long = String(repeating: "a ", count: 400) as NSString
+        let (context, offset) = WordSuggester.contextWindow(long, caret: long.length)
+        XCTAssertEqual((context as NSString).length, WordSuggester.contextLength)
+        XCTAssertEqual(offset, long.length - WordSuggester.contextLength)
+        XCTAssertEqual(WordSuggester.contextWindow("short" as NSString, caret: 5).1, 0)
+    }
+
+    func testRealQuickTypePredictsNextWord() async throws {
+        let suggestion = await WordSuggester.suggestion(
+            text: "See you ", caret: 8, language: "en", checker: SystemSpellChecker(), predictor: SystemPredictiveText(), predictNextWord: true)
+        guard let suggestion else { throw XCTSkip("QuickType returned no candidates on this machine") }
+        XCTAssertEqual(suggestion.kind, .prediction)
+        XCTAssertTrue(suggestion.words.contains { ["tomorrow", "soon", "later"].contains($0.lowercased()) }, "\(suggestion.words)")
+    }
+
     // MARK: - Where it runs
 
     func testPreferencesGateApps() {
@@ -126,5 +197,6 @@ final class TypingAssistantTests: XCTestCase {
         XCTAssertFalse(prefs.enabled)
         // Once on, it pops up everywhere by default, Apple's own apps included.
         XCTAssertFalse(prefs.skipAppleApps)
+        XCTAssertTrue(prefs.predictNextWord)
     }
 }

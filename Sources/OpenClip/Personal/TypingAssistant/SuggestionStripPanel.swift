@@ -13,13 +13,16 @@ final class SuggestionStripController {
     private var hosting: NSHostingView<SuggestionStripView>?
     private(set) var suggestion: TypingSuggestion?
     var onPick: ((Int) -> Void)?
+    var onAddToDictionary: (() -> Void)?
 
     var isVisible: Bool { panel?.isVisible == true && suggestion != nil }
 
     /// Shows `suggestion` just below `caretRect` (AX coordinates, top-left origin).
     func show(_ suggestion: TypingSuggestion, below caretRect: CGRect) {
         self.suggestion = suggestion
-        let view = SuggestionStripView(suggestion: suggestion) { [weak self] index in self?.onPick?(index) }
+        let view = SuggestionStripView(suggestion: suggestion,
+                                       pick: { [weak self] index in self?.onPick?(index) },
+                                       addToDictionary: { [weak self] in self?.onAddToDictionary?() })
         let panel = self.panel ?? makePanel()
         if let hosting {
             hosting.rootView = view
@@ -67,6 +70,7 @@ final class SuggestionStripController {
 struct SuggestionStripView: View {
     let suggestion: TypingSuggestion
     var pick: (Int) -> Void
+    var addToDictionary: (() -> Void)?
 
     private static let hints = ["⇥", "⌥2", "⌥3"]
 
@@ -84,6 +88,12 @@ struct SuggestionStripView: View {
                 .font(.system(size: 13))
                 .padding(.leading, 8)
                 .padding(.trailing, 2)
+            } else if suggestion.kind == .prediction {
+                Image(systemName: "text.word.spacing")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(HubTheme.accent)
+                    .padding(.leading, 8)
+                    .help("預測下一個字")
             }
             ForEach(Array(suggestion.words.enumerated()), id: \.offset) { index, word in
                 Button { pick(index) } label: {
@@ -101,6 +111,19 @@ struct SuggestionStripView: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+            }
+            if suggestion.kind == .correction, let addToDictionary {
+                Rectangle().fill(HubTheme.hairline).frame(width: 0.5, height: 16)
+                Button(action: addToDictionary) {
+                    Label("加入字典", systemImage: "book.closed")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(HubTheme.inkSecondary)
+                        .padding(.horizontal, 10)
+                        .frame(height: 26)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .help("呢個字冇錯：以後唔再當佢拼錯")
             }
         }
         .padding(4)

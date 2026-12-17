@@ -11,6 +11,10 @@ extension SettingKey where Value == Bool {
     static var personalTypingEnabled: SettingKey<Bool> { SettingKey<Bool>("personal.typing.enabled", defaultValue: false) }
     /// Offer fixes for the word just typed when it is misspelled.
     static var personalTypingCorrections: SettingKey<Bool> { SettingKey<Bool>("personal.typing.corrections", defaultValue: true) }
+    /// Learn the words you use (counts only, on this Mac) to rank suggestions and stop flagging your names.
+    static var personalTypingLearn: SettingKey<Bool> { SettingKey<Bool>("personal.typing.learn", defaultValue: true) }
+    /// After a space, predict the next word from the words before it.
+    static var personalTypingPredictNextWord: SettingKey<Bool> { SettingKey<Bool>("personal.typing.predictNextWord", defaultValue: true) }
     /// Optional: Apple's own apps already show inline predictions and spelling. Off by default so
     /// suggestions pop up everywhere.
     static var personalTypingSkipAppleApps: SettingKey<Bool> { SettingKey<Bool>("personal.typing.skipAppleApps", defaultValue: false) }
@@ -29,6 +33,8 @@ extension SettingKey where Value == [String] {
 struct TypingAssistantPreferences: Sendable, Equatable {
     var enabled: Bool
     var corrections: Bool
+    var predictNextWord: Bool
+    var learn: Bool
     var skipAppleApps: Bool
     var language: String
     var excludedApps: [String]
@@ -41,9 +47,12 @@ struct TypingAssistantPreferences: Sendable, Equatable {
         "com.apple.keychainaccess", "com.apple.Passwords",
     ]
 
-    init(enabled: Bool, corrections: Bool = true, skipAppleApps: Bool = false, language: String = "en", excludedApps: [String] = []) {
+    init(enabled: Bool, corrections: Bool = true, predictNextWord: Bool = true, learn: Bool = true, skipAppleApps: Bool = false,
+         language: String = "en", excludedApps: [String] = []) {
+        self.learn = learn
         self.enabled = enabled
         self.corrections = corrections
+        self.predictNextWord = predictNextWord
         self.skipAppleApps = skipAppleApps
         self.language = language.isEmpty ? "en" : language
         self.excludedApps = excludedApps
@@ -53,6 +62,8 @@ struct TypingAssistantPreferences: Sendable, Equatable {
         self.init(
             enabled: settingsStore.get(.personalTypingEnabled),
             corrections: settingsStore.get(.personalTypingCorrections),
+            predictNextWord: settingsStore.get(.personalTypingPredictNextWord),
+            learn: settingsStore.get(.personalTypingLearn),
             skipAppleApps: settingsStore.get(.personalTypingSkipAppleApps),
             language: settingsStore.get(.personalTypingLanguage),
             excludedApps: settingsStore.get(.personalTypingExcludedApps)

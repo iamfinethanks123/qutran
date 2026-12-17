@@ -29,14 +29,25 @@ final class TypingAssistant {
 
     private init() {
         strip.onPick = { [weak self] index in self?.accept(index) }
+        strip.onAddToDictionary = { [weak self] in self?.addToDictionary() }
     }
+
+    private var vocabulary: PersonalVocabularyStore? { preferences.learn ? PersonalVocabularyStore.shared : nil }
+    /// Last learned word position, so repeated reads of the same field do not count it twice.
+    private var lastLearned: String?
 
     /// Follows the enable switch: starts or stops the tap when settings change.
     func configure(settingsStore: any SettingsStore = DefaultSettingsStore.shared) {
         apply(TypingAssistantPreferences(settingsStore: settingsStore))
+        // Learned words are saved in batches; flush the last ones on quit.
+        NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
+            .sink { _ in MainActor.assumeIsolated { PersonalVocabularyStore.shared.saveNow() } }
+            .store(in: &observers)
         let keys: [AnyPublisher<Void, Never>] = [
             settingsStore.publisher(for: .personalTypingEnabled).map { _ in () }.eraseToAnyPublisher(),
             settingsStore.publisher(for: .personalTypingCorrections).map { _ in () }.eraseToAnyPublisher(),
+            settingsStore.publisher(for: .personalTypingPredictNextWord).map { _ in () }.eraseToAnyPublisher(),
+            settingsStore.publisher(for: .personalTypingLearn).map { _ in () }.eraseToAnyPublisher(),
             settingsStore.publisher(for: .personalTypingSkipAppleApps).map { _ in () }.eraseToAnyPublisher(),
             settingsStore.publisher(for: .personalTypingLanguage).map { _ in () }.eraseToAnyPublisher(),
             settingsStore.publisher(for: .personalTypingExcludedApps).map { _ in () }.eraseToAnyPublisher(),
@@ -151,9 +162,12 @@ final class TypingAssistant {
         case .success(let value): field = value
         case .failure(let miss): return skip("field \(miss.reason.rawValue) role=\(miss.role)", appID)
         }
-        guard let suggestion = WordSuggester.suggestion(text: field.text, caret: field.caret,
-                                                        language: preferences.language, checker: SystemSpellChecker()),
-              suggestion.kind == .completion || preferences.corrections else { return dismiss() }
+        learnFinishedWord(in: field)
+        let found = await WordSuggester.suggestion(text: field.text, caret: field.caret, language: preferences.language,
+                                                   checker: SystemSpellChecker(), predictor: SystemPredictiveText(),
+                                                   predictNextWord: preferences.predictNextWord, vocabulary: vocabulary)
+        guard !Task.isCancelled else { return }
+        guard let suggestion = found, suggestion.kind != .correction || preferences.corrections else { return dismiss() }
         // No caret bounds (some web and Electron fields): sit under the field, else by the pointer.
         guard let anchor = field.caretRect ?? field.fieldFrame.map(Self.bottomLeftLine) ?? Self.pointerLine() else {
             return skip("no anchor", appID)
@@ -188,9 +202,38 @@ final class TypingAssistant {
 
     private func accept(_ index: Int) {
         guard let suggestion = strip.suggestion, let field, index < suggestion.words.count else { return dismiss() }
-        let word = suggestion.words[index]
+        // A chosen suggestion is a strong signal: count it more than a typed word.
+        let text = field.text as NSString
+        let before = WordSuggester.previousWordRange(in: text, caret: suggestion.range.location)
+            ?? WordSuggester.currentWordRange(in: text, caret: max(0, suggestion.range.location - 1))
+        vocabulary?.record(suggestion.words[index], after: before.map { text.substring(with: $0) }, weight: 3)
+        lastLearned = "\(field.pid):\(suggestion.range.location)"
+        // A predicted next word comes with its trailing space, like the iPhone keyboard.
+        let word = suggestion.words[index] + (suggestion.kind == .prediction ? " " : "")
         dismiss()
-        axQueue.async { FocusedTextAccess.replace(suggestion.range, in: field, with: word) }
+        let chainsPrediction = word.hasSuffix(" ") && preferences.predictNextWord
+        axQueue.async {
+            FocusedTextAccess.replace(suggestion.range, in: field, with: word)
+            // After inserting a word and its space, offer the next one straight away (Tab, Tab…).
+            guard chainsPrediction else { return }
+            Task { @MainActor in TypingAssistant.shared.scheduleRefresh() }
+        }
+    }
+
+    /// Counts the word just finished (once per position), with the word before it.
+    private func learnFinishedWord(in field: FocusedText) {
+        guard let vocabulary, let finished = WordSuggester.finishedWord(in: field.text as NSString, caret: field.caret) else { return }
+        let key = "\(field.pid):\(finished.range.location)"
+        guard key != lastLearned else { return }
+        lastLearned = key
+        vocabulary.record(finished.word, after: finished.previous)
+    }
+
+    /// "加入字典" on a correction: the word is yours, stop flagging it.
+    private func addToDictionary() {
+        guard let suggestion = strip.suggestion, suggestion.kind == .correction else { return }
+        PersonalVocabularyStore.shared.add(suggestion.original)
+        dismiss()
     }
 
     private func dismiss() {

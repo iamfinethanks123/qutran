@@ -13,6 +13,8 @@ final class TypingAssistantSettingsModel: ObservableObject {
 
     @Published var enabled: Bool { didSet { store.set(.personalTypingEnabled, value: enabled) } }
     @Published var corrections: Bool { didSet { store.set(.personalTypingCorrections, value: corrections) } }
+    @Published var predictNextWord: Bool { didSet { store.set(.personalTypingPredictNextWord, value: predictNextWord) } }
+    @Published var learn: Bool { didSet { store.set(.personalTypingLearn, value: learn) } }
     @Published var skipAppleApps: Bool { didSet { store.set(.personalTypingSkipAppleApps, value: skipAppleApps) } }
     @Published var language: String { didSet { store.set(.personalTypingLanguage, value: language) } }
     @Published var excludedApps: [String] { didSet { store.set(.personalTypingExcludedApps, value: excludedApps) } }
@@ -22,6 +24,8 @@ final class TypingAssistantSettingsModel: ObservableObject {
         let prefs = TypingAssistantPreferences(settingsStore: store)
         enabled = prefs.enabled
         corrections = prefs.corrections
+        predictNextWord = prefs.predictNextWord
+        learn = prefs.learn
         skipAppleApps = prefs.skipAppleApps
         language = prefs.language
         excludedApps = prefs.excludedApps
@@ -51,6 +55,8 @@ final class TypingAssistantSettingsModel: ObservableObject {
 
 struct TypingAssistantPane: View {
     @StateObject private var settings = TypingAssistantSettingsModel()
+    @ObservedObject private var vocabulary = PersonalVocabularyStore.shared
+    @State private var confirmClear = false
 
     var body: some View {
         ScrollView {
@@ -60,7 +66,7 @@ struct TypingAssistantPane: View {
                         Text("打字助手")
                             .font(HubTheme.display(28))
                             .foregroundStyle(HubTheme.ink)
-                        Text("一路打字一路預測同改正拼字，全部離線")
+                        Text("一路打字一路預測下一個字、補全同改正拼字，全部離線")
                             .font(.system(size: 12.5))
                             .foregroundStyle(HubTheme.inkSecondary)
                     }
@@ -73,7 +79,9 @@ struct TypingAssistantPane: View {
                 preview
 
                 card(title: "建議", footnote: "建議列出現時，⇥ Tab 揀第一個、⌥2 ⌥3 揀其他，Esc 收埋。冇建議時 Tab 照常用。") {
-                    toggleRow("改正拼錯嘅字", detail: "打完一個字（空格或標點）之後，發現拼錯就建議正確寫法", isOn: $settings.corrections)
+                    toggleRow("預測下一個字", detail: "撳完空格，根據前面嘅句子估你下一個字（例如 See you → tomorrow）", isOn: $settings.predictNextWord)
+                    divider
+                    toggleRow("改正拼錯嘅字", detail: "打緊或者打完嘅字拼錯，就建議正確寫法", isOn: $settings.corrections)
                     divider
                     row("語言", detail: "用 macOS 內置字典，離線運作") {
                         Picker("語言", selection: $settings.language) {
@@ -82,6 +90,21 @@ struct TypingAssistantPane: View {
                         .labelsHidden()
                         .fixedSize()
                     }
+                }
+
+                card(title: "學習", footnote: "只係喺呢部 Mac 記錄你用過嘅單字同次數，唔會記錄成句說話；密碼欄同排除咗嘅 App 唔會記錄。") {
+                    toggleRow("跟我嘅打字學習", detail: "常用嘅字排前；你嘅名、專有名詞打幾次之後唔會再當拼錯", isOn: $settings.learn)
+                    divider
+                    row("已學習", detail: vocabulary.wordCount == 0 ? "未有記錄" : "\(vocabulary.wordCount) 個字") {
+                        Button("清除學習記錄…") { confirmClear = true }
+                            .controlSize(.small)
+                            .disabled(vocabulary.wordCount == 0)
+                    }
+                }
+                .confirmationDialog("清除學習記錄？", isPresented: $confirmClear) {
+                    Button("清除", role: .destructive) { vocabulary.clear() }
+                } message: {
+                    Text("已學習嘅字、常用搭配同加入字典嘅字都會刪除，冇得復原。")
                 }
 
                 card(title: "喺邊度用", footnote: "終端機、程式編輯器同密碼管理工具一定唔會啟用；密碼欄同中文／日文輸入法組字時亦會自動暫停。") {
@@ -125,6 +148,7 @@ struct TypingAssistantPane: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.never)
+        .onAppear { vocabulary.loadIfNeeded() }
     }
 
     /// What the strip looks like, so the shortcut hints make sense before trying it.
