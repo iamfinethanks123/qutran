@@ -163,6 +163,7 @@ struct PersonalHubView: View {
                 case .translate: QuickTranslatePane(model: model)
                 case .history: HistoryPane()
                 case .languages: LanguagesPane()
+                case .typing: TypingAssistantPane()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

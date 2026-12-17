@@ -76,6 +76,7 @@ enum PersonalFeatures {
             seedActionOrderIfNeeded(settingsStore: settingsStore)
             seedAIPresetsIfNeeded(settingsStore: settingsStore)
             seedPopupAppearanceIfNeeded(settingsStore: settingsStore)
+            TypingAssistant.shared.configure(settingsStore: settingsStore)
         }
         let coordinator = ActionCoordinator.shared
         coordinator.register(action: TranslateAction())

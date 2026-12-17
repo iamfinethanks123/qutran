@@ -12,6 +12,7 @@ enum PersonalHubSection: String, CaseIterable, Identifiable, Hashable {
     case translate
     case history
     case languages
+    case typing
 
     var id: String { rawValue }
 
@@ -20,6 +21,7 @@ enum PersonalHubSection: String, CaseIterable, Identifiable, Hashable {
         case .translate: return "翻譯"
         case .history: return "生字簿"
         case .languages: return "語言"
+        case .typing: return "打字助手"
         }
     }
 
@@ -28,6 +30,7 @@ enum PersonalHubSection: String, CaseIterable, Identifiable, Hashable {
         case .translate: return "translate"
         case .history: return "book.closed"
         case .languages: return "globe"
+        case .typing: return "keyboard"
         }
     }
 }
