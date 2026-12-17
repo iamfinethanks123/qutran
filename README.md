@@ -18,13 +18,13 @@ Qutran is a macOS menu bar app that turns selected text into translation and tex
 - **Translate offline** with Apple's Translation framework after downloading the required language packs.
 - **Convert Simplified and Traditional Chinese** using the system ICU libraries.
 - **Quick translation and vocabulary**: open the translation window with `⌥⌘T`; search, star, and export vocabulary entries as CSV.
-- **Typing assistant** (optional): word completions and spelling fixes pop up under the caret as you type in other apps. Press `Tab` for the first suggestion or `⌥2` / `⌥3` for the others. Uses the macOS dictionary offline.
+- **Typing assistant** (optional): as you type in other apps, suggestions pop up under the caret. It predicts the next word from the sentence so far, completes the word you are typing, and fixes spelling. It also learns your own words and habits on this Mac. Press `Tab` for the first suggestion or `⌥2` / `⌥3` for the others. Works offline (English).
 - **Text tools**: fix line breaks, count text, change case, convert naming styles, format JSON, and encode or decode Base64 and URLs.
 - **Optional actions**: read text aloud, search the web, open maps, or use Apple Intelligence, local models, and configured cloud AI providers.
 
 ### Download and install
 
-**[Download Qutran v0.1.3 for macOS (DMG)](https://github.com/iamfinethanks123/qutran/releases/download/v0.1.3/Qutran-v0.1.3-universal.dmg)** · [ZIP and release notes](https://github.com/iamfinethanks123/qutran/releases/tag/v0.1.3)
+**[Download Qutran v0.1.4 for macOS (DMG)](https://github.com/iamfinethanks123/qutran/releases/download/v0.1.4/Qutran-v0.1.4-universal.dmg)** · [ZIP and release notes](https://github.com/iamfinethanks123/qutran/releases/tag/v0.1.4)
 
 Requires **macOS 26.0 or later**. The Universal download includes both Apple silicon (`arm64`) and Intel (`x86_64`).
 
@@ -33,7 +33,7 @@ Requires **macOS 26.0 or later**. The Universal download includes both Apple sil
 3. Grant **Accessibility** permission in **System Settings → Privacy & Security → Accessibility** to enable selected text actions.
 4. Download the required translation language packs from Qutran's language page before using offline translation.
 
-The v0.1.3 app and DMG are **Developer ID signed and notarized by Apple**, with notarization tickets attached. Under the default macOS security settings, an **Open Anyway** override is not required. macOS may still show its normal first-open confirmation and request Accessibility permission.
+The v0.1.4 app and DMG are **Developer ID signed and notarized by Apple**, with notarization tickets attached. Under the default macOS security settings, an **Open Anyway** override is not required. macOS may still show its normal first-open confirmation and request Accessibility permission.
 
 ### Privacy and local data
 
@@ -71,7 +71,7 @@ Qutran 基於 [OpenClip](https://github.com/ganeshmshetty/openclip) 開發，以
 - **離線翻譯**：透過 Apple Translation framework 在裝置上處理；使用前須下載對應語言包。
 - **繁簡轉換**：透過系統 ICU 轉換簡體及繁體中文。
 - **快速翻譯與生字簿**：以 `⌥⌘T` 開啟翻譯視窗；生字簿支援搜尋、收藏及 CSV 匯出。
-- **打字助手**（可選）：在其他 App 打字時，游標下方會自動顯示字詞補全及拼字改正建議；按 `Tab` 選第一個，`⌥2`／`⌥3` 選其他。使用 macOS 內置字典，離線運作。
+- **打字助手**（可選）：在其他 App 打字時，游標下方會自動顯示建議：根據前文預測下一個字、補全正在輸入的字及改正拼字，並在本機學習你的常用字及習慣；按 `Tab` 選第一個，`⌥2`／`⌥3` 選其他。離線運作（英文）。
 - **文字與編碼工具**：修復斷行、字數統計、大小寫及命名格式轉換、JSON 格式化、Base64 和 URL 編解碼。
 - **實用動作**：朗讀、搜尋、地圖及撥打電話，依選取內容顯示適用選項。
 - **可選 AI 功能**：沿用 OpenClip 的 Apple Intelligence、本機模型及雲端服務整合，並加入港式口語等提示。
@@ -80,7 +80,7 @@ Qutran 基於 [OpenClip](https://github.com/ganeshmshetty/openclip) 開發，以
 
 ### 下載安裝
 
-**[下載 Qutran v0.1.3 安裝包（DMG）](https://github.com/iamfinethanks123/qutran/releases/download/v0.1.3/Qutran-v0.1.3-universal.dmg)** · [版本說明與其他下載](https://github.com/iamfinethanks123/qutran/releases/tag/v0.1.3)
+**[下載 Qutran v0.1.4 安裝包（DMG）](https://github.com/iamfinethanks123/qutran/releases/download/v0.1.4/Qutran-v0.1.4-universal.dmg)** · [版本說明與其他下載](https://github.com/iamfinethanks123/qutran/releases/tag/v0.1.4)
 
 需要 macOS 26 或以上。安裝包為 Universal 版本，包含 Apple silicon（arm64）及 Intel（x86_64）。
 
@@ -88,7 +88,7 @@ Qutran 基於 [OpenClip](https://github.com/ganeshmshetty/openclip) 開發，以
 2. 從「應用程式」開啟 Qutran；它會顯示在選單列。
 3. 在「系統設定 → 私隱與保安 → 輔助使用」授予權限，並在 Qutran 的語言頁面下載所需翻譯語言包。
 
-**v0.1.3 已使用 Developer ID 簽署並通過 Apple 公證，App 及 DMG 均附有公證票證。** 在 macOS 預設安全設定下可正常開啟，毋須到設定按「仍要開啟／Open Anyway」。首次開啟仍可能出現一般的網上下載確認；輔助使用權限亦需自行授予。詳細說明見 [Apple 官方指引](https://support.apple.com/en-hk/102445)。
+**v0.1.4 已使用 Developer ID 簽署並通過 Apple 公證，App 及 DMG 均附有公證票證。** 在 macOS 預設安全設定下可正常開啟，毋須到設定按「仍要開啟／Open Anyway」。首次開啟仍可能出現一般的網上下載確認；輔助使用權限亦需自行授予。詳細說明見 [Apple 官方指引](https://support.apple.com/en-hk/102445)。
 
 舊版 v0.1.0 未公證測試版及其校驗碼保留於 Releases。
 
